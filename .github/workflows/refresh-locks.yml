@@ -1,0 +1,30 @@
+name: Refresh dependency locks
+on:
+  push:
+    branches: [ci/add-production-checks]
+permissions:
+  contents: write
+jobs:
+  refresh:
+    if: github.actor == 'enxhin'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ci/add-production-checks
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Refresh compatible lockfile versions
+        run: |
+          (cd . && npm audit fix --package-lock-only --ignore-scripts --no-fund)
+      - name: Commit lockfiles only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh vulnerable dependency locks"
+            git push origin HEAD:ci/add-production-checks
+          fi
